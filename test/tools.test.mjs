@@ -112,9 +112,49 @@ test("every capability is a tool, or only the ones named", () => {
   assert.deepEqual(Object.keys(suprsonicTools({ apiKey: "omk_test" }, ["search", "scrape"])), ["search", "scrape"]);
 });
 
-test("no key names where to get one", () => {
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+test("no key names npx suprsonic-ai-sdk login and where to get one", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "suprsonic-aisdk-empty-"));
   const saved = process.env.SUPRSONIC_API_KEY;
+  const savedXdg = process.env.XDG_CONFIG_HOME;
   delete process.env.SUPRSONIC_API_KEY;
-  assert.throws(() => webSearch(), /suprsonic\.ai\/get-api-key/);
-  if (saved !== undefined) process.env.SUPRSONIC_API_KEY = saved;
+  process.env.XDG_CONFIG_HOME = tmp;
+  try {
+    assert.throws(() => webSearch(), /npx suprsonic-ai-sdk login[\s\S]*suprsonic\.ai\/get-api-key/);
+  } finally {
+    if (saved !== undefined) process.env.SUPRSONIC_API_KEY = saved;
+    if (savedXdg !== undefined) process.env.XDG_CONFIG_HOME = savedXdg;
+    else delete process.env.XDG_CONFIG_HOME;
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("reads ~/.config/suprsonic/key saved by npx/uvx suprsonic login when SUPRSONIC_API_KEY is unset", async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "suprsonic-aisdk-key-"));
+  const saved = process.env.SUPRSONIC_API_KEY;
+  const savedXdg = process.env.XDG_CONFIG_HOME;
+  delete process.env.SUPRSONIC_API_KEY;
+  process.env.XDG_CONFIG_HOME = tmp;
+  const dir = path.join(tmp, "suprsonic");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "key"), "omk_from_disk_key\n");
+  try {
+    const seen = [];
+    globalThis.fetch = answering(200, { success: true, data: { results: [] }, credits_used: 1 }, seen);
+    await generateText({
+      model: modelCalling("webSearch", { query: "saved key test" }),
+      prompt: "test",
+      tools: { webSearch: webSearch() },
+      stopWhen: isStepCount(3),
+    });
+    assert.equal(seen[0].headers.get("authorization"), "Bearer omk_from_disk_key");
+  } finally {
+    if (saved !== undefined) process.env.SUPRSONIC_API_KEY = saved;
+    if (savedXdg !== undefined) process.env.XDG_CONFIG_HOME = savedXdg;
+    else delete process.env.XDG_CONFIG_HOME;
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
