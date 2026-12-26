@@ -1,6 +1,6 @@
 {
   "name": "suprsonic-ai-sdk",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Suprsonic tools for the Vercel AI SDK: YouTube & TikTok captions, video download & watch, Google web/News/Maps/Scholar search, web scraping, research, screenshots, email finding & verification, company enrichment, site intel, images and transcription, with one API key.",
   "license": "MIT",
   "type": "module",
@@ -66,5 +66,9 @@
     "youtube-transcript",
     "tiktok-transcript",
     "suprsonic"
-  ]
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/founden-bot/suprsonic-ai-sdk.git"
+  }
 }
