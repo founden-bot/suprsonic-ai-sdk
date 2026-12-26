@@ -4,6 +4,9 @@
  * on it, so every framework package calls Suprsonic the same way. It imports no framework.
  */
 
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { SUPRSONIC_TOOL_DEFINITIONS, type SuprsonicToolId } from "./ai-tools.generated.js";
 
 export { SUPRSONIC_TOOL_DEFINITIONS, type SuprsonicToolId };
@@ -56,10 +59,28 @@ export function keyUrl(source: string): string {
   return `https://suprsonic.ai/get-api-key?utm_source=${source}&utm_medium=npm&utm_campaign=api_key`;
 }
 
-/** The key a tool calls with: the one passed, else SUPRSONIC_API_KEY. */
+/** Read the key saved by `npx suprsonic login` or `uvx suprsonic login` (`~/.config/suprsonic/key`), or "". */
+export function savedKey(): string {
+  try {
+    const root = (typeof process !== "undefined" ? process.env?.XDG_CONFIG_HOME : "")?.trim() || path.join(os.homedir(), ".config");
+    return fs.readFileSync(path.join(root, "suprsonic", "key"), "utf8").trim();
+  } catch {
+    return "";
+  }
+}
+
+/** The key a tool calls with: the one passed, else SUPRSONIC_API_KEY, else ~/.config/suprsonic/key. */
 export function keyOf(options: SuprsonicToolOptions, caller: SuprsonicCaller): string {
-  const key = options.apiKey ?? (typeof process !== "undefined" ? process.env.SUPRSONIC_API_KEY : undefined);
-  if (!key) throw new Error(`Set SUPRSONIC_API_KEY or pass { apiKey }. Create a key at ${keyUrl(caller.source)}`);
+  const key = (
+    options.apiKey ??
+    (typeof process !== "undefined" ? process.env.SUPRSONIC_API_KEY : undefined) ??
+    savedKey()
+  ).trim();
+  if (!key) {
+    throw new Error(
+      `Suprsonic API key is required. Run \`npx suprsonic-ai-sdk login\` (25 free credits, no card, saves ~/.config/suprsonic/key), set SUPRSONIC_API_KEY, or pass { apiKey }. Or create a key at ${keyUrl(caller.source)}`,
+    );
+  }
   return key;
 }
 
