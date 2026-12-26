@@ -1,5 +1,5 @@
 import { generateText, stepCountIs } from "ai";
-import { webSearch, scrape, companyEnrich } from "suprsonic-ai-sdk";
+import { webSearch, scrape, enrichCompany } from "suprsonic-ai-sdk";
 
 // Requires SUPRSONIC_API_KEY (25 free credits at https://suprsonic.ai/get-api-key)
 // and your chosen model provider key (e.g. OPENAI_API_KEY or ANTHROPIC_API_KEY).
@@ -10,7 +10,7 @@ async function main() {
     tools: {
       webSearch: webSearch(),
       scrape: scrape(),
-      companyEnrich: companyEnrich(),
+      enrichCompany: enrichCompany(),
     },
     stopWhen: stepCountIs(5),
   });
