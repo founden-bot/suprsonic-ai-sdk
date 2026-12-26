@@ -10,7 +10,7 @@ Each tool's description and arguments come from Suprsonic's API registry, the sa
 npm install suprsonic-ai-sdk ai
 ```
 
-Works with AI SDK 5 and later. Set `SUPRSONIC_API_KEY` (create a key with 25 free credits at [suprsonic.ai/get-api-key](https://suprsonic.ai/get-api-key?utm_source=ai-sdk&utm_medium=npm&utm_campaign=readme)).
+Works with AI SDK 5 and later. Connect once with zero copy-paste (`npx suprsonic-ai-sdk login`, which saves `~/.config/suprsonic/key` with 25 free credits, no card), or set `SUPRSONIC_API_KEY` from [suprsonic.ai/get-api-key](https://suprsonic.ai/get-api-key?utm_source=ai-sdk&utm_medium=npm&utm_campaign=readme). All 6 companion JS framework packages (`langchain-suprsonic`, `llamaindex-suprsonic`, `openai-agents-suprsonic`, `strands-agents-suprsonic`, `google-adk-suprsonic`, `genkit-suprsonic`) share this key automatically.
 
 ## Use
 
@@ -95,16 +95,3 @@ Credits are bought once, with no subscription, and never expire. A search costs 
 - Python: `pip install suprsonic` (LangChain, CrewAI, LlamaIndex, OpenAI Agents and more)
 
 MIT licensed.
-
-## Docker Hub Multi-Arch Suite, Interactive Playground & Self-Serve Packs
-
-- **12 multi-arch (`linux/amd64` + `linux/arm64`) Docker Hub containers:** [`hub.docker.com/u/suprsonicai`](https://hub.docker.com/u/suprsonicai) (`mcp-server`, `yt-dlp-suprsonic`, `yt-dlp-api`, `youtube-dataset-downloader`, `youtube-transcript`, `video-ad-breakdown`, `video-clip`, `bulk-video-downloader`, `tiktok-downloader`, `instagram-reels-downloader`, `twitter-video-downloader`, and `facebook-video-downloader`)
-- **Starter templates & `docker-compose.yml`:** [github.com/founden-bot/suprsonic-mcp-cookbook](https://github.com/founden-bot/suprsonic-mcp-cookbook) (`v0.5.0`)
-- **Interactive API Playground (zero login):** [suprsonic.ai/playground](https://suprsonic.ai/playground?utm_source=github&utm_medium=readme)
-- **Free API key (25 credits, no card) & non-expiring Stripe packs ($0 on failed calls):** $9 Starter (500 cr), $29 Dev (2,500 cr), $99 Pro (9,000 cr), **$290 Pro Annual Pass (24,000 cr)** at [suprsonic.ai/plans](https://suprsonic.ai/plans?utm_source=github&utm_medium=readme)
-
-## 1-Click Login, Official MCP OCI Containers & Self-Serve Pricing
-
-- **1-click terminal login (saves `~/.config/suprsonic/key`, 25 free credits, no card):** `uvx suprsonic login`
-- **5 Official MCP Registry OCI Docker Containers (1-click in-chat device login, no env var required):** `docker run --rm -i -v ~/.config/suprsonic:/root/.config/suprsonic suprsonicai/mcp-server` (plus `web-mcp-server`, `video-mcp-server`, `voice-mcp-server`, `enrichment-mcp-server`)
-- **Scale on Stripe (failed calls cost $0):** [Start 7-day Pro trial ($0 today, then $29/mo)](https://suprsonic.ai/app/subscription?plan=pro&sent_by=suprsonic_ai_sdk&screen_hint=signup) | [$9 Starter Pack (500 cr)](https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=github&utm_medium=suprsonic_ai_sdk) | [$29 Developer Pack (2,500 cr)](https://suprsonic.ai/get-api-key?buy_pack=dev_29&utm_source=github&utm_medium=suprsonic_ai_sdk) | [$290 Pro Annual Pass (24,000 cr)](https://suprsonic.ai/get-api-key?buy_pack=annual_pro_290&utm_source=github&utm_medium=suprsonic_ai_sdk)
