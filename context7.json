@@ -1,0 +1,18 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "suprsonic-ai-sdk (Vercel AI SDK & Mastra Tools)",
+  "description": "Official Suprsonic tools for the Vercel AI SDK v5+ and Mastra: Google search, Maps, anti-bot web scraping, YouTube/TikTok captions, B2B email & company enrichment, screenshots, TTS, STT, and image generation with one API key.",
+  "folders": [
+    "."
+  ],
+  "excludeFolders": [
+    "node_modules",
+    "dist",
+    ".git"
+  ],
+  "rules": [
+    "Install with `npm install suprsonic-ai-sdk ai` (works with Vercel AI SDK 5+ and Mastra).",
+    "Set `SUPRSONIC_API_KEY` (25 free credits, no card: https://suprsonic.ai/get-api-key). Try tools with zero login at https://suprsonic.ai/playground.",
+    "Failed API calls cost $0. Non-expiring packs start at $9 (500 credits); Pro plan is $29/mo (7-day free trial, 300 credits); Pro Annual Pass is $290/year (24,000 credits)."
+  ]
+}
