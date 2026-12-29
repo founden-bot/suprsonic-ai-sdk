@@ -131,7 +131,7 @@ async function main(): Promise<number> {
     }
     console.log(`Signed in (${source}): ${formatAccount(info)}`);
     if (typeof info.credits === "number" && info.credits < 25) {
-      console.log(`Add 500 non-expiring credits ($9 once): ${STARTER_PACK_URL}`);
+      console.log(`Add 500 prepaid credits ($9 once): ${STARTER_PACK_URL}`);
       console.log(`Or start a free 7-day Pro trial (300 credits): ${PRO_TRIAL_URL}`);
     }
     return 0;

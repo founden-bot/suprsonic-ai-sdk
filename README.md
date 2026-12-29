@@ -76,13 +76,13 @@ A call that fails costs nothing. When a key runs out of credits, the tool answer
 
 ## Pricing
 
-Credits are bought once, with no subscription, and never expire. A search costs 1 credit for Google's results (`mode: "serp"`) and 2 for a written answer with citations (the default); a fast scrape costs 1.
+Credits are bought once, with no subscription, and are valid for 12 months. A search costs 1 credit for Google's results (`mode: "serp"`) and 2 for a written answer with citations (the default); a fast scrape costs 1.
 
 - [$9 Starter Pack (500 credits)](https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=ai-sdk&utm_medium=npm&utm_campaign=readme)
 - [$29 Developer Pack (2,500 credits)](https://suprsonic.ai/get-api-key?buy_pack=dev_29&utm_source=ai-sdk&utm_medium=npm&utm_campaign=readme)
 - [$99 Pro Pack (9,000 credits)](https://suprsonic.ai/get-api-key?buy_pack=pro_99&utm_source=ai-sdk&utm_medium=npm&utm_campaign=readme) (10% bonus)
 - [$250 Growth Pack (23,000 credits)](https://suprsonic.ai/get-api-key?buy_pack=volume_250&utm_source=ai-sdk&utm_medium=npm&utm_campaign=readme) (15% bonus)
-- [$290 Pro Annual Pass (24,000 non-expiring credits, +17% bonus, saves $58 vs 12x$29/mo)](https://suprsonic.ai/get-api-key?buy_pack=annual_pro_290&utm_source=ai-sdk&utm_medium=npm&utm_campaign=readme)
+- [$290 Pro Annual Pass (24,000 credits valid for 12 months, +17% bonus, saves $58 vs 12x$29/mo)](https://suprsonic.ai/get-api-key?buy_pack=annual_pro_290&utm_source=ai-sdk&utm_medium=npm&utm_campaign=readme)
 - [$25 prepaid balance](https://suprsonic.ai/get-api-key?buy_pack=balance_25&utm_source=ai-sdk&utm_medium=npm&utm_campaign=readme), priced per 1,000 calls (from $1/1k fast scrapes, $3/1k Google SERP)
 - Keyless pay-per-call (no signup or API key): 28 endpoints at [suprsonic.ai/pay-per-call](https://suprsonic.ai/pay-per-call) ($0.01 to $0.18/call via x402 Base USDC or Stripe MPP)
 

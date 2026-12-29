@@ -13,6 +13,6 @@
   "rules": [
     "Install with `npm install suprsonic-ai-sdk ai` (works with Vercel AI SDK 5+ and Mastra).",
     "Set `SUPRSONIC_API_KEY` (25 free credits, no card: https://suprsonic.ai/get-api-key). Try tools with zero login at https://suprsonic.ai/playground.",
-    "Failed API calls cost $0. Non-expiring packs start at $9 (500 credits); Pro plan is $29/mo (7-day free trial, 300 credits); Pro Annual Pass is $290/year (24,000 credits)."
+    "Failed API calls cost $0. Packs start at $9 (500 credits, valid for 12 months); Pro plan is $29/mo (7-day free trial, 300 credits); Pro Annual Pass is $290/year (24,000 credits)."
   ]
 }
