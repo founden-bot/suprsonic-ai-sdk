@@ -337,7 +337,7 @@ export const SUPRSONIC_TOOL_DEFINITIONS = {
       "properties": {
         "audio_url": {
           "type": "string",
-          "description": "URL to an audio or video file, or the link of a page that shows a video (YouTube and most other sites)."
+          "description": "URL to an audio or video file, or the link of a page that shows a video (YouTube and most other sites), of a podcast episode on Apple Podcasts or Spotify, or of a file shared from Google Drive or Dropbox. A file of your own gets one from POST /v1/files (free, with your API key)."
         },
         "audio_base64": {
           "type": "string",
@@ -346,6 +346,10 @@ export const SUPRSONIC_TOOL_DEFINITIONS = {
         "language": {
           "type": "string",
           "description": "Language spoken, as a code such as en or pt-BR. Left out, it is recognized."
+        },
+        "source_job_id": {
+          "type": "string",
+          "description": "When status is processing, send the returned source_job_id with the same inputs after retry_after_seconds to follow that download, including a failure. Omit on the first call."
         }
       }
     }
@@ -503,13 +507,13 @@ export const SUPRSONIC_TOOL_DEFINITIONS = {
   },
   "transcribe": {
     "title": "Transcription",
-    "description": "Transcribe audio, a video file or a video from its link, with speaker diarization and timestamps. Returns the full transcript with its confidence, language, duration, word and speaker counts, the video's title, and the first 100 utterances with speakers and times (by_speaker gives them for the whole recording). While a video's sound is still being fetched it answers status processing with retry_after_seconds: send the same request again, free, until the transcript comes. Use for meetings, interviews and podcasts, and for the transcript of a video: pass the link of the YouTube video or post itself, with no download first. The audio itself is transcribed, so a video without captions works too. For a short clip's word timings use stt; for caption files use subtitle; to see what a video shows as well use video-watch. Cost: 3 credits for the first 10 minutes of sound, then 1 per 2 minutes, charged only when a call succeeds.",
+    "description": "Transcribe audio, a video file or a video from its link, with speaker diarization and timestamps. Returns the full transcript with its confidence, language, duration, word and speaker counts, the video's title, and the first 100 utterances with speakers and times (by_speaker gives them for the whole recording). While a video's sound is still being fetched it answers status processing with retry_after_seconds: send the same request again, free, until the transcript comes. Use for meetings, interviews and podcasts, and for the transcript of a video: pass the link of the YouTube video, the post or the podcast episode (Apple Podcasts, Spotify) itself, with no download first. The audio itself is transcribed, so a video without captions works too. For a short clip's word timings use stt; for caption files use subtitle; to see what a video shows as well use video-watch. Cost: 3 credits for the first 10 minutes of sound, then 1 per 2 minutes, charged only when a call succeeds.",
     "inputSchema": {
       "type": "object",
       "properties": {
         "audio_url": {
           "type": "string",
-          "description": "URL to an audio or video file, or the link of a page that shows a video (YouTube and most other sites)."
+          "description": "URL to an audio or video file, or the link of a page that shows a video (YouTube and most other sites), of a podcast episode on Apple Podcasts or Spotify, or of a file shared from Google Drive or Dropbox. A file of your own gets one from POST /v1/files (free, with your API key)."
         },
         "language": {
           "type": "string",
@@ -524,6 +528,10 @@ export const SUPRSONIC_TOOL_DEFINITIONS = {
           "type": "boolean",
           "default": false,
           "description": "Answer the transcript as lines, each with its time and speaker, for the whole recording, in place of the utterances. Best for a meeting or an interview."
+        },
+        "source_job_id": {
+          "type": "string",
+          "description": "When status is processing, send the returned source_job_id with the same inputs after retry_after_seconds to follow that download, including a failure. Omit on the first call."
         }
       },
       "required": [
@@ -539,7 +547,7 @@ export const SUPRSONIC_TOOL_DEFINITIONS = {
       "properties": {
         "document_url": {
           "type": "string",
-          "description": "URL to invoice PDF/image."
+          "description": "URL to invoice PDF/image. A file of your own gets one from POST /v1/files (free, with your API key)."
         }
       },
       "required": [
@@ -549,13 +557,13 @@ export const SUPRSONIC_TOOL_DEFINITIONS = {
   },
   "subtitle": {
     "title": "Subtitles",
-    "description": "Generate SRT/VTT subtitles from audio, a video file or a video's link. Returns the subtitles as SRT or VTT text with the language, duration and number of cues. While a video's sound is still being fetched it answers status processing with retry_after_seconds: send the same request again, free, until the text comes. Use to caption a video or an audio file: a video on a page needs only its link, with no download first. For a plain transcript use stt or transcribe. Cost: 2 credits for the first 10 minutes of sound, then 1 per 2 minutes, charged only when a call succeeds.",
+    "description": "Generate SRT/VTT subtitles from audio, a video file or a video's link. Returns the subtitles as SRT or VTT text, each at most two lines of 42 characters and six seconds long, with the language, duration and number of cues. While a video's sound is still being fetched it answers status processing with retry_after_seconds: send the same request again, free, until the text comes. Use to caption a video or an audio file: a video on a page needs only its link, with no download first. For a plain transcript use stt or transcribe. Cost: 2 credits for the first 10 minutes of sound, then 1 per 2 minutes, charged only when a call succeeds.",
     "inputSchema": {
       "type": "object",
       "properties": {
         "audio_url": {
           "type": "string",
-          "description": "URL to an audio or video file, or the link of a page that shows a video (YouTube and most other sites)."
+          "description": "URL to an audio or video file, or the link of a page that shows a video (YouTube and most other sites), of a podcast episode on Apple Podcasts or Spotify, or of a file shared from Google Drive or Dropbox. A file of your own gets one from POST /v1/files (free, with your API key)."
         },
         "language": {
           "type": "string",
@@ -569,6 +577,10 @@ export const SUPRSONIC_TOOL_DEFINITIONS = {
           ],
           "default": "srt",
           "description": "Subtitle format."
+        },
+        "source_job_id": {
+          "type": "string",
+          "description": "When status is processing, send the returned source_job_id with the same inputs after retry_after_seconds to follow that download, including a failure. Omit on the first call."
         }
       },
       "required": [
@@ -584,7 +596,7 @@ export const SUPRSONIC_TOOL_DEFINITIONS = {
       "properties": {
         "file_url": {
           "type": "string",
-          "description": "URL of the file to convert (for source_format web, the page itself)."
+          "description": "URL of the file to convert (for source_format web, the page itself). A file of your own gets one from POST /v1/files (free, with your API key)."
         },
         "source_format": {
           "type": "string",
@@ -610,7 +622,7 @@ export const SUPRSONIC_TOOL_DEFINITIONS = {
       "properties": {
         "image_url": {
           "type": "string",
-          "description": "Public URL of the image (JPEG, PNG or WebP, up to 22 MB)."
+          "description": "Public URL of the image (JPEG, PNG or WebP, up to 22 MB). A file of your own gets one from POST /v1/files (free, with your API key)."
         },
         "size": {
           "type": "string",
@@ -850,11 +862,11 @@ export const SUPRSONIC_TOOL_DEFINITIONS = {
       "properties": {
         "url": {
           "type": "string",
-          "description": "URL of the video or post containing a video. Send this, or job_id to collect a download in progress. Sent again while its download has not been handed over yet, or within an hour after, the same url, quality and format collect that download instead of starting another, and a file already paid for is free."
+          "description": "Video or post URL. With the same quality and format, a plain YouTube watch, Shorts or youtu.be link reuses the file for 24 hours from completion. Other links reuse it for one hour after delivery. Use job_id to collect the original file. A file of your own gets one from POST /v1/files (free, with your API key)."
         },
         "job_id": {
           "type": "string",
-          "description": "The job_id of an answer whose status was processing: send it instead of url to get the file once it is ready. Checking is free; the call that returns the file is charged."
+          "description": "Save job_id when starting or receiving a file. Send it instead of url to resume or renew an expired link for up to 24 hours after completion. Only the first delivery costs credits."
         },
         "quality": {
           "type": "string",
@@ -885,19 +897,24 @@ export const SUPRSONIC_TOOL_DEFINITIONS = {
         "end_seconds": {
           "type": "number",
           "description": "Where the part ends, in seconds from the start of the video, at most 180 after its start. The video is charged once: more parts of it at the same quality and format cost nothing for a day (up to 50)."
+        },
+        "background": {
+          "type": "boolean",
+          "default": false,
+          "description": "For a whole video or audio file, set true to get the current status without waiting for the download. While processing, wait retry_after_seconds, then send job_id and background=true again. Only the first delivery costs credits. For a clip, omit this option or use a webhook."
         }
       }
     }
   },
   "video-watch": {
     "title": "Video Watch",
-    "description": "Watch a video from its link: time-stamped pictures of what is shown and a time-stamped transcript of what is said. Returns sheets of up to 12 pictures each, in order, each with its time in its corner (image links valid for one hour; an MCP client is shown the sheets themselves), the same in words with the text on screen quoted (shown), the transcript with a time on every line, the spoken language, the title and the duration. One call watches up to 10 minutes; next_start_seconds then says where the next part starts. While the video is still being fetched it answers status processing with retry_after_seconds: send the same request again, free, until the pictures come. Use to see and hear what happens in a video: summarize it, find a moment, read what is on screen, or study an ad, a demo or a tutorial. For only what is said use transcribe; to get the file itself use video-download. For a closer look at one moment send start_seconds and end_seconds around it. Cost: 5 credits, charged only when a call succeeds.",
+    "description": "Watch a video from its link and answer a question about it: time-stamped pictures of what is shown and a time-stamped transcript of what is said. With question, get answer and moments. Includes timestamped contact sheets, visual notes (shown) and timed transcript. Download frames_url within one hour. frames_format is jpg for one still or zip for multiple JPEGs with timestamps.json. For one from a ZIP use frame_files (file, seconds, offset, length) to request its byte range. MCP also shows the sheets. Continue after 10 minutes at next_start_seconds. For status processing, repeat after retry_after_seconds for free. Use for video questions, summaries, stills or on-screen text. For speech alone use transcribe. For the file use video-download. Set frame_times to [1, 4.25, 12] for three stills or frames to 1 for a JPEG at start_seconds. Cost: 5 credits, charged only when a call succeeds.",
     "inputSchema": {
       "type": "object",
       "properties": {
         "url": {
           "type": "string",
-          "description": "URL of the video or post containing a video."
+          "description": "URL of the video or post containing a video. A file of your own gets one from POST /v1/files (free, with your API key)."
         },
         "start_seconds": {
           "type": "number",
@@ -911,11 +928,26 @@ export const SUPRSONIC_TOOL_DEFINITIONS = {
         "frames": {
           "type": "number",
           "default": 24,
-          "description": "How many pictures to take, spread evenly over the part watched (1 to 48)."
+          "description": "Sample up to this many pictures across the selection (1 to 48). Use 1 for a JPEG at the start."
         },
         "language": {
           "type": "string",
           "description": "Language spoken, as a code such as en or pt-BR. Left out, it is recognized."
+        },
+        "question": {
+          "type": "string",
+          "description": "What you want to know about the video, or have made from it (a summary, notes, feedback, a prompt), in your own words, up to 2,000 characters. The answer comes in data.answer. Up to 20 more questions about the same part are free for an hour."
+        },
+        "source_job_id": {
+          "type": "string",
+          "description": "When status is processing, send the returned source_job_id with the same inputs after retry_after_seconds to follow that download, including a failure. Omit on the first call."
+        },
+        "frame_times": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Choose 1 to 48 absolute times in seconds, up to three decimals. Overrides frames. Each must be at or after start_seconds (default 0), before end_seconds and less than 600 seconds from the start. Returns the first frame at or after each time, in playback order."
         }
       },
       "required": [

@@ -11,6 +11,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { VERSION } from "./version.js";
 
 const DEFAULT_BASE_URL = "https://suprsonic.ai";
@@ -55,14 +56,62 @@ function saveKey(key: string): string {
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-async function fetchAccount(key: string): Promise<Record<string, any> | null> {
+function unwrapData(body: unknown): Record<string, any> | null {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const record = body as Record<string, any>;
+  if (record.data && typeof record.data === "object" && !Array.isArray(record.data)) {
+    return record.data as Record<string, any>;
+  }
+  return record;
+}
+
+async function fetchAccount(
+  key: string,
+  baseUrl: string,
+  fetchImpl: typeof globalThis.fetch,
+): Promise<Record<string, any> | null> {
   try {
-    const resp = await fetch(`${DEFAULT_BASE_URL}/v1/account`, {
+    const resp = await fetchImpl(`${baseUrl}/v1/account`, {
       method: "GET",
       headers: { Authorization: `Bearer ${key}`, "User-Agent": USER_AGENT },
     });
     if (resp.status !== 200) return null;
-    return (await resp.json()) as Record<string, any>;
+    return unwrapData(await resp.json());
+  } catch {
+    return null;
+  }
+}
+
+async function fetchUsage(
+  key: string,
+  baseUrl: string,
+  days: number,
+  fetchImpl: typeof globalThis.fetch,
+): Promise<Record<string, any> | null> {
+  try {
+    const resp = await fetchImpl(`${baseUrl}/v1/usage?days=${days}&limit=10`, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${key}`, "User-Agent": USER_AGENT },
+    });
+    if (resp.status !== 200) return null;
+    return unwrapData(await resp.json());
+  } catch {
+    return null;
+  }
+}
+
+async function resendConfirmation(
+  key: string,
+  baseUrl: string,
+  fetchImpl: typeof globalThis.fetch,
+): Promise<Record<string, any> | null> {
+  try {
+    const resp = await fetchImpl(`${baseUrl}/v1/account/resend-confirmation`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "User-Agent": USER_AGENT },
+    });
+    if (resp.status !== 200) return null;
+    return unwrapData(await resp.json());
   } catch {
     return null;
   }
@@ -79,14 +128,60 @@ function formatAccount(info: Record<string, any>): string {
   return parts.join(", ");
 }
 
-function printHelp(): void {
-  console.log(
+function printAccountDetails(info: Record<string, any>, say: (msg: string) => void): void {
+  const wc = info.welcome_credits;
+  if (wc && typeof wc === "object") {
+    if (wc.status === "confirm_email") {
+      const target = wc.email ? ` (${wc.email})` : "";
+      say(
+        `Action needed: confirm your email${target} to unlock ${wc.credits ?? 25} free credits: ${wc.action_url || "https://suprsonic.ai/app/api"}`,
+      );
+      say("Need a fresh email? Run `npx suprsonic-ai-sdk resend`.");
+    } else if (wc.status === "held") {
+      say(
+        `Email confirmed. Your ${wc.credits ?? 25} free credits unlock tomorrow (UTC) when today's daily limit resets.`,
+      );
+    }
+  }
+  const proof = info.billing_proof;
+  if (proof && typeof proof === "object") {
+    const ok = Number(proof.calls_succeeded ?? 0);
+    const fail = Number(proof.calls_failed ?? 0);
+    const charged = Number(proof.credits_charged ?? 0);
+    const failCharged = Number(proof.failed_credits_charged ?? 0);
+    const days = Number(proof.window_days ?? 30);
+    say(
+      `Last ${days}d billing proof: ${ok} succeeded (${charged} cr), ${fail} failed (${failCharged} cr charged). Audit free: npx suprsonic-ai-sdk usage`,
+    );
+  }
+  if (wc && typeof wc === "object" && (wc.status === "confirm_email" || wc.status === "held")) {
+    return;
+  }
+  if (typeof info.topup_url === "string" && info.topup_url) {
+    const offer = info.topup_offer;
+    const label =
+      offer && typeof offer.price_usd === "number" && typeof offer.credits === "number"
+        ? `Add ${offer.credits} prepaid credits ($${offer.price_usd} once, 1-click checkout)`
+        : "Add prepaid credits (1-click checkout)";
+    say(`${label}: ${info.topup_url}`);
+    return;
+  }
+  if (typeof info.credits === "number" && info.credits < 25) {
+    say(`Add 500 prepaid credits ($9 once): ${STARTER_PACK_URL}`);
+    say(`Or start a free 7-day Pro trial (300 credits): ${PRO_TRIAL_URL}`);
+  }
+}
+
+function printHelp(say: (msg: string) => void): void {
+  say(
     [
       `suprsonic-ai-sdk ${VERSION} - connect this machine to Suprsonic (25 free credits, no card)`,
       "",
       "Usage:",
       "  npx suprsonic-ai-sdk login [--force]   Sign in via browser link and save key",
-      "  npx suprsonic-ai-sdk status            Show active account, plan, and credits",
+      "  npx suprsonic-ai-sdk status            Show active account, plan, billing proof, and credits",
+      "  npx suprsonic-ai-sdk usage [--days 30] Audit delivered calls vs charges (0 credits)",
+      "  npx suprsonic-ai-sdk resend            Resend the email confirmation link for 25 free credits",
       "  npx suprsonic-ai-sdk logout            Remove the saved key on this machine",
       "",
       `Saved key path: ${keyFilePath()}`,
@@ -95,24 +190,37 @@ function printHelp(): void {
   );
 }
 
-async function main(): Promise<number> {
-  const args = process.argv.slice(2);
+export interface CliOptions {
+  say?: (msg: string) => void;
+  err?: (msg: string) => void;
+  baseUrl?: string;
+  fetchImpl?: typeof globalThis.fetch;
+  sleepImpl?: (ms: number) => Promise<void>;
+}
+
+export async function runCli(args: string[], options: CliOptions = {}): Promise<number> {
+  const say = options.say ?? ((m: string) => console.log(m));
+  const err = options.err ?? ((m: string) => console.error(m));
+  const baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/$/, "");
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  const sleepImpl = options.sleepImpl ?? sleep;
+
   const cmd = args[0];
   if (!cmd || cmd === "-h" || cmd === "--help" || cmd === "help") {
-    printHelp();
+    printHelp(say);
     return 0;
   }
   if (cmd === "-v" || cmd === "--version") {
-    console.log(`suprsonic-ai-sdk ${VERSION}`);
+    say(`suprsonic-ai-sdk ${VERSION}`);
     return 0;
   }
   if (cmd === "logout") {
     const target = keyFilePath();
     if (fs.existsSync(target)) {
       fs.unlinkSync(target);
-      console.log(`Removed saved key at ${target}`);
+      say(`Removed saved key at ${target}`);
     } else {
-      console.log("No saved Suprsonic key on this machine.");
+      say("No saved Suprsonic key on this machine.");
     }
     return 0;
   }
@@ -120,45 +228,115 @@ async function main(): Promise<number> {
     const envKey = (process.env.SUPRSONIC_API_KEY || "").trim();
     const key = envKey || readSavedKey();
     if (!key) {
-      console.log("Not signed in. Run `npx suprsonic-ai-sdk login` (25 free credits, no card).");
+      say("Not signed in. Run `npx suprsonic-ai-sdk login` (25 free credits, no card).");
       return 1;
     }
     const source = envKey ? "SUPRSONIC_API_KEY" : keyFilePath();
-    const info = await fetchAccount(key);
+    const info = await fetchAccount(key, baseUrl, fetchImpl);
     if (!info) {
-      console.error(`Key from ${source} was refused. Run \`npx suprsonic-ai-sdk login --force\`.`);
+      err(`Key from ${source} was refused. Run \`npx suprsonic-ai-sdk login --force\`.`);
       return 1;
     }
-    console.log(`Signed in (${source}): ${formatAccount(info)}`);
-    if (typeof info.credits === "number" && info.credits < 25) {
-      console.log(`Add 500 prepaid credits ($9 once): ${STARTER_PACK_URL}`);
-      console.log(`Or start a free 7-day Pro trial (300 credits): ${PRO_TRIAL_URL}`);
+    say(`Signed in (${source}): ${formatAccount(info)}`);
+    printAccountDetails(info, say);
+    return 0;
+  }
+  if (cmd === "usage") {
+    const envKey = (process.env.SUPRSONIC_API_KEY || "").trim();
+    const key = envKey || readSavedKey();
+    if (!key) {
+      say("Not signed in. Run `npx suprsonic-ai-sdk login` (25 free credits, no card).");
+      return 1;
+    }
+    let days = 30;
+    for (let i = 1; i < args.length; i++) {
+      const arg = args[i];
+      if (arg === "--days" && args[i + 1]) {
+        const parsed = Number(args[++i]);
+        if (Number.isInteger(parsed) && parsed > 0 && parsed <= 90) days = parsed;
+      } else if (arg.startsWith("--days=")) {
+        const parsed = Number(arg.slice("--days=".length));
+        if (Number.isInteger(parsed) && parsed > 0 && parsed <= 90) days = parsed;
+      }
+    }
+    const report = await fetchUsage(key, baseUrl, days, fetchImpl);
+    if (!report) {
+      err("Could not read usage ledger from Suprsonic. Run `npx suprsonic-ai-sdk status` to verify your key.");
+      return 1;
+    }
+    const summary = report.summary ?? {};
+    const bal = report.balance ?? {};
+    const totalCalls = Number(summary.calls_total ?? summary.total_calls ?? 0);
+    const failedCalls = Number(summary.calls_failed ?? summary.failed_calls ?? 0);
+    const succeededCalls = Number(summary.calls_succeeded ?? Math.max(totalCalls - failedCalls, 0));
+    const creditsCharged = Number(
+      summary.api_calls_credits ?? summary.credits_charged ?? summary.net_credits_charged ?? 0,
+    );
+    const usdCharged = Number(summary.api_calls_usd ?? 0);
+    const failedCharged = Number(summary.failed_credits_charged ?? 0);
+    const usdSpentPart = usdCharged > 0 ? `, $${usdCharged.toFixed(4)} USD` : "";
+    say(`Usage ledger (last ${days}d, 0 credits to check):`);
+    say(`  Succeeded: ${succeededCalls} calls (${creditsCharged} credits charged${usdSpentPart})`);
+    say(`  Failed:    ${failedCalls} calls (${failedCharged} credits charged, billed only on success)`);
+    if (typeof bal.credits === "number") {
+      const usdPart =
+        typeof bal.balance_usd === "number" && bal.balance_usd > 0 ? `, $${bal.balance_usd.toFixed(2)} USD balance` : "";
+      say(`  Balance:   ${bal.credits} credits${usdPart}`);
     }
     return 0;
+  }
+  if (cmd === "resend") {
+    const envKey = (process.env.SUPRSONIC_API_KEY || "").trim();
+    const key = envKey || readSavedKey();
+    if (!key) {
+      say("Not signed in. Run `npx suprsonic-ai-sdk login` (25 free credits, no card).");
+      return 1;
+    }
+    const res = await resendConfirmation(key, baseUrl, fetchImpl);
+    if (!res) {
+      err("Could not resend the confirmation email right now. Try `npx suprsonic-ai-sdk status` or open https://suprsonic.ai/app/api.");
+      return 1;
+    }
+    const target = res.email ? ` (${res.email})` : "";
+    if (res.result === "sent") {
+      say(`Confirmation link sent to your email${target}. Open it to unlock ${res.credits ?? 25} free credits.`);
+      return 0;
+    }
+    if (res.result === "too_soon") {
+      say(`A confirmation link was sent a few minutes ago${target}. Check your inbox and spam folder.`);
+      return 0;
+    }
+    if (res.result === "not_needed") {
+      say("No email confirmation is pending on this account. Run `npx suprsonic-ai-sdk status` to check your balance.");
+      return 0;
+    }
+    err("The confirmation link could not be sent right now. Try again in a minute or open https://suprsonic.ai/app/api.");
+    return 1;
   }
   if (cmd === "login") {
     const force = args.includes("--force") || args.includes("-f");
     const existing = readSavedKey();
     if (existing && !force) {
-      const info = await fetchAccount(existing);
+      const info = await fetchAccount(existing, baseUrl, fetchImpl);
       if (info) {
-        console.log(`Already signed in (${keyFilePath()}): ${formatAccount(info)}`);
-        console.log("Run `npx suprsonic-ai-sdk login --force` to switch accounts.");
+        say(`Already signed in (${keyFilePath()}): ${formatAccount(info)}`);
+        printAccountDetails(info, say);
+        say("Run `npx suprsonic-ai-sdk login --force` to switch accounts.");
         return 0;
       }
     }
-    const startResp = await fetch(`${DEFAULT_BASE_URL}/v1/oauth/device`, {
+    const startResp = await fetchImpl(`${baseUrl}/v1/oauth/device`, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": USER_AGENT },
       body: new URLSearchParams({ client_id: "suprsonic-ai-sdk" }).toString(),
     });
     const asked = (await startResp.json()) as Record<string, any>;
     if (startResp.status !== 200) {
-      console.error(String(asked?.error_description || `Suprsonic answered HTTP ${startResp.status}`));
+      err(String(asked?.error_description || `Suprsonic answered HTTP ${startResp.status}`));
       return 1;
     }
     const expiresIn = Number(asked.expires_in) || 600;
-    console.log(
+    say(
       `Open this link on any device and allow it:\n\n  ${asked.verification_uri_complete}\n\n` +
         `It shows the code ${asked.user_code}. A new account gets 25 free credits, no card.\n` +
         `Waiting for you, ${Math.max(1, Math.floor(expiresIn / 60))} minutes at most.`,
@@ -166,10 +344,10 @@ async function main(): Promise<number> {
     let pauseMs = (Number(asked.interval) || 5) * 1000;
     const deadline = Date.now() + expiresIn * 1000;
     while (Date.now() < deadline) {
-      await sleep(pauseMs);
+      await sleepImpl(pauseMs);
       let answer: Record<string, any>;
       try {
-        const pollResp = await fetch(String(asked.token_endpoint), {
+        const pollResp = await fetchImpl(String(asked.token_endpoint), {
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": USER_AGENT },
           body: new URLSearchParams({
@@ -183,9 +361,12 @@ async function main(): Promise<number> {
       }
       if (answer?.access_token) {
         const savedPath = saveKey(String(answer.access_token));
-        const info = await fetchAccount(String(answer.access_token));
-        if (info) console.log(`\nSigned in: ${formatAccount(info)}`);
-        console.log(`Saved key to ${savedPath} (permissions 0600).`);
+        const info = await fetchAccount(String(answer.access_token), baseUrl, fetchImpl);
+        if (info) {
+          say(`\nSigned in: ${formatAccount(info)}`);
+          printAccountDetails(info, say);
+        }
+        say(`Saved key to ${savedPath} (permissions 0600).`);
         return 0;
       }
       if (answer?.error === "slow_down") {
@@ -195,24 +376,31 @@ async function main(): Promise<number> {
         answer?.error === "expired_token" ||
         answer?.error === "invalid_grant"
       ) {
-        console.error(String(answer.error_description || answer.error));
+        err(String(answer.error_description || answer.error));
         return 1;
       }
     }
-    console.error("Timed out waiting for browser approval. Run `npx suprsonic-ai-sdk login` again.");
+    err("Timed out waiting for browser approval. Run `npx suprsonic-ai-sdk login` again.");
     return 1;
   }
-  console.error(`Unknown command: ${cmd}`);
-  printHelp();
+  err(`Unknown command: ${cmd}`);
+  printHelp(err);
   return 2;
 }
 
-main().then(
-  (code) => {
-    process.exitCode = code;
-  },
-  (err) => {
-    console.error(err instanceof Error ? err.message : String(err));
-    process.exitCode = 1;
-  },
-);
+const isMain =
+  typeof process !== "undefined" &&
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href;
+
+if (isMain) {
+  runCli(process.argv.slice(2)).then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (e) => {
+      console.error(e instanceof Error ? e.message : String(e));
+      process.exitCode = 1;
+    },
+  );
+}

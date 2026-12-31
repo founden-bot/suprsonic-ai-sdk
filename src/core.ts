@@ -37,6 +37,8 @@ interface SuprsonicError {
   payment_url?: string | null;
   /** Every way to pay, each with its price and whether it recurs. */
   offers?: unknown[] | null;
+  /** When the account has free welcome credits waiting on email confirmation (status: confirm_email | held). */
+  welcome_credits?: Record<string, unknown> | null;
 }
 
 interface SuprsonicEnvelope {
@@ -145,6 +147,9 @@ export async function runSuprsonicTool(
       error: error.title ?? "Suprsonic call failed",
       detail: error.detail ?? null,
       ...(error.alternative_action ? { alternative_action: error.alternative_action } : {}),
+      ...(error.welcome_credits && typeof error.welcome_credits === "object"
+        ? { welcome_credits: error.welcome_credits }
+        : {}),
       ...(outOfCredits
         ? {
             add_credits: error.payment_url || topUpUrl(caller.source),
