@@ -85,12 +85,12 @@ test("status shows confirm_email welcome credits and suppresses paid pack nags",
   }
 });
 
-test("usage reads api_calls_credits and failed_credits_charged from /v1/usage data envelope", async () => {
+test("usage defaults to 7 days and reads api_calls_credits and failed_credits_charged from /v1/usage data envelope", async () => {
   const lines = [];
   const prevKey = process.env.SUPRSONIC_API_KEY;
   process.env.SUPRSONIC_API_KEY = "omk_test_env";
   try {
-    const code = await runCli(["usage", "--days", "7"], {
+    const code = await runCli(["usage"], {
       say: (m) => lines.push(m),
       err: (m) => lines.push(`ERR:${m}`),
       fetchImpl: async (url) => {
@@ -119,6 +119,24 @@ test("usage reads api_calls_credits and failed_credits_charged from /v1/usage da
     assert.match(out, /Succeeded: 12 calls \(24 credits charged\)/);
     assert.match(out, /Failed:\s+3 calls \(0 credits charged, billed only on success\)/);
     assert.match(out, /Balance:\s+1 credits/);
+
+    const errLines = [];
+    const code403 = await runCli(["usage", "--days", "30"], {
+      say: () => {},
+      err: (m) => errLines.push(m),
+      fetchImpl: async (url) => {
+        assert.equal(String(url), "https://suprsonic.ai/v1/usage?days=30&limit=10");
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: { status: 403, message: "Upgrade to Max to use extended API history." },
+          }),
+          { status: 403, headers: { "content-type": "application/json" } },
+        );
+      },
+    });
+    assert.equal(code403, 1);
+    assert.match(errLines.join("\n"), /Upgrade to Max to use extended API history\. Pass --days 7/);
   } finally {
     if (prevKey === undefined) delete process.env.SUPRSONIC_API_KEY;
     else process.env.SUPRSONIC_API_KEY = prevKey;
