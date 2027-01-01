@@ -1,6 +1,6 @@
 {
   "name": "suprsonic-ai-sdk",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "description": "Suprsonic tools for the Vercel AI SDK (`npx suprsonic-ai-sdk login`): YouTube & TikTok captions, video download & watch, Google web/News/Maps/Scholar search, web scraping, research, screenshots, email finding & verification, company enrichment, site intel, images and transcription, with one API key.",
   "license": "MIT",
   "type": "module",

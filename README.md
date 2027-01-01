@@ -12,6 +12,10 @@ npm install suprsonic-ai-sdk ai
 
 Works with AI SDK 5 and later. Connect once with zero copy-paste (`npx suprsonic-ai-sdk login`, which saves `~/.config/suprsonic/key` with 25 free credits, no card), or set `SUPRSONIC_API_KEY` from [suprsonic.ai/get-api-key](https://suprsonic.ai/get-api-key?utm_source=ai-sdk&utm_medium=npm&utm_campaign=readme). All 6 companion JS framework packages (`langchain-suprsonic`, `llamaindex-suprsonic`, `openai-agents-suprsonic`, `strands-agents-suprsonic`, `google-adk-suprsonic`, `genkit-suprsonic`) share this key automatically.
 
+## Add credits to the same account
+
+Run `npx suprsonic-ai-sdk topup` to see the recommended pack, or `npx suprsonic-ai-sdk topup dev --open` to review the Developer pack in Stripe. The command costs no credits. Keep the link private. You confirm payment in Stripe and continue with the same API key.
+
 ## Use
 
 ```typescript

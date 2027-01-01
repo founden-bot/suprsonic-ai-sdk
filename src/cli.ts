@@ -8,6 +8,7 @@
  * `google-adk-suprsonic`, `genkit-suprsonic`, `suprsonic-mcp`, and all Python/CLI Suprsonic tools.
  */
 
+import { runTopup } from "./topup.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -195,6 +196,7 @@ function printHelp(say: (msg: string) => void): void {
       "Usage:",
       "  npx suprsonic-ai-sdk login [--force]   Sign in via browser link and save key",
       "  npx suprsonic-ai-sdk status            Show active account, plan, billing proof, and credits",
+      "  npx suprsonic-ai-sdk topup [pack] [--open]  Review a prepaid pack, balance or trial in Stripe",
       "  npx suprsonic-ai-sdk usage [--days 7]  Audit delivered calls vs charges (0 credits; up to 30d on Max)",
       "  npx suprsonic-ai-sdk resend            Resend the email confirmation link for 25 free credits",
       "  npx suprsonic-ai-sdk logout            Remove the saved key on this machine",
@@ -256,6 +258,19 @@ export async function runCli(args: string[], options: CliOptions = {}): Promise<
     printAccountDetails(info, say);
     return 0;
   }
+  if (cmd === "topup" || cmd === "buy") {
+    const envKey = (process.env.SUPRSONIC_API_KEY || "").trim();
+    const key = envKey || readSavedKey();
+    if (!key) {
+      say("Not signed in. Run `npx suprsonic-ai-sdk login` (25 free credits, no card).");
+      return 1;
+    }
+    return runTopup(args.slice(1), {
+      key: key, baseUrl, fetchImpl, say, err,
+      command: "npx suprsonic-ai-sdk", source: "ai-sdk-cli-topup", userAgent: USER_AGENT,
+    });
+  }
+
   if (cmd === "usage") {
     const envKey = (process.env.SUPRSONIC_API_KEY || "").trim();
     const key = envKey || readSavedKey();

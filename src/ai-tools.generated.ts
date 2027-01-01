@@ -908,7 +908,7 @@ export const SUPRSONIC_TOOL_DEFINITIONS = {
   },
   "video-watch": {
     "title": "Video Watch",
-    "description": "Watch a video from its link and answer a question about it: time-stamped pictures of what is shown and a time-stamped transcript of what is said. With question, get answer and moments. Includes timestamped contact sheets, visual notes (shown) and timed transcript. Download frames_url within one hour. frames_format is jpg for one still or zip for multiple JPEGs with timestamps.json. For one from a ZIP use frame_files (file, seconds, offset, length) to request its byte range. MCP also shows the sheets. Continue after 10 minutes at next_start_seconds. For status processing, repeat after retry_after_seconds for free. Use for video questions, summaries, stills or on-screen text. For speech alone use transcribe. For the file use video-download. Set frame_times to [1, 4.25, 12] for three stills or frames to 1 for a JPEG at start_seconds. Cost: 5 credits, charged only when a call succeeds.",
+    "description": "Watch a video from its link and answer a question about it: time-stamped pictures of what is shown and a time-stamped transcript of what is said. With question, get answer and moments. Includes contact sheets, visual notes (shown) and timed transcript. MCP shows the sheets. Download frames_url within one hour. frames_format is jpg for one still or zip for multiple JPEGs with timestamps.json. Use frame_files (file, seconds, offset, length) for byte ranges. Continue at next_start_seconds. For status processing, retry free after retry_after_seconds. Each paid part includes follow-ups for one hour. See follow_up for its bounds, remaining count and expiry. Set included_only to true to avoid a new charge. Use for video questions, summaries, stills or on-screen text. For speech alone use transcribe. For the file use video-download. Set frame_times to [1, 4.25, 12] for three stills or frames to 1 for a JPEG at start_seconds. Cost: 5 credits, charged only when a call succeeds.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -948,6 +948,10 @@ export const SUPRSONIC_TOOL_DEFINITIONS = {
             "type": "number"
           },
           "description": "Choose 1 to 48 absolute times in seconds, up to three decimals. Overrides frames. Each must be at or after start_seconds (default 0), before end_seconds and less than 600 seconds from the start. Returns the first frame at or after each time, in playback order."
+        },
+        "included_only": {
+          "type": "boolean",
+          "description": "Use only an exact replay or a remaining follow-up within one paid part in the same language. If unavailable, return an error without charging."
         }
       },
       "required": [

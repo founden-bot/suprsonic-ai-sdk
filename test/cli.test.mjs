@@ -170,3 +170,45 @@ test("resend posts to /v1/account/resend-confirmation", async () => {
     else process.env.SUPRSONIC_API_KEY = prevKey;
   }
 });
+
+test("topup fetches 1-click signed Stripe checkout links from /v1/account/topup", async () => {
+  const lines = [];
+  const prevKey = process.env.SUPRSONIC_API_KEY;
+  process.env.SUPRSONIC_API_KEY = "omk_test_env";
+  try {
+    const code = await runCli(["topup", "balance"], {
+      say: (m) => lines.push(m),
+      err: (m) => lines.push(`ERR:${m}`),
+      fetchImpl: async (url) => {
+        assert.equal(String(url), "https://suprsonic.ai/v1/account/topup?source=ai-sdk-cli-topup&pack=balance");
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              plan: "Free",
+              credits: 20,
+              checkout_url: "https://suprsonic.ai/api/subscription/pack-pay/signed-bal",
+              selected_offer: {
+                id: "balance_25",
+                alias: "balance",
+                kind: "volume_balance",
+                name: "Suprsonic API balance $25",
+                price_usd: 25,
+                url: "https://suprsonic.ai/api/subscription/pack-pay/signed-bal",
+              },
+              offers: [],
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      },
+    });
+    assert.equal(code, 0);
+    const out = lines.join("\n");
+    assert.match(out, /Suprsonic API balance \$25.*prepaid balance/);
+    assert.match(out, /pack-pay\/signed-bal/);
+  } finally {
+    if (prevKey === undefined) delete process.env.SUPRSONIC_API_KEY;
+    else process.env.SUPRSONIC_API_KEY = prevKey;
+  }
+});
